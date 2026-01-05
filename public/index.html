@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Idle Time Tracker</title>
+    <style>
+        body {
+            font-family: 'Arial', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            background-color: #f0f2f5;
+            color: #333;
+        }
+        .container {
+            text-align: center;
+            background: white;
+            padding: 2rem;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        h1 {
+            color: #2c3e50;
+            margin-bottom: 2rem;
+        }
+        #status {
+            font-size: 1.5rem;
+            margin: 1rem 0;
+            padding: 1rem;
+            background-color: #f8f9fa;
+            border-radius: 5px;
+            min-width: 300px;
+            display: inline-block;
+        }
+        #idleTime {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: #2c3e50;
+            margin: 1rem 0;
+            padding: 1rem;
+            background-color: #e9ecef;
+            border-radius: 5px;
+            min-width: 300px;
+            display: inline-block;
+        }
+        .active {
+            color: #27ae60;
+        }
+        .idle {
+            color: #e74c3c;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Idle Time Tracker</h1>
+        <div id="status">Status: <span id="statusText">Active</span></div>
+        <div id="idleTime">Counted Idle Time: 0 min 00 sec</div>
+    </div>
+
+    <script>
+        const statusElement = document.getElementById('statusText');
+        const idleTimeElement = document.getElementById('idleTime');
+        let isIdle = false;
+
+        // Connect to the server for real-time updates
+        const eventSource = new EventSource('/updates');
+
+        eventSource.onmessage = (event) => {
+            const data = JSON.parse(event.data);
+            
+            // Update status
+            isIdle = data.idleTime > 0;
+            statusElement.textContent = isIdle ? 'Idle' : 'Active';
+            statusElement.className = isIdle ? 'idle' : 'active';
+            
+            // Update idle time display
+            const mins = Math.floor(data.idleTime / 60);
+            const secs = Math.floor(data.idleTime % 60);
+            idleTimeElement.textContent = `Counted Idle Time: ${mins} min ${secs.toString().padStart(2, '0')} sec`;
+            
+            // Update background color based on status
+            document.body.style.backgroundColor = isIdle ? '#fff0f0' : '#f0f8ff';
+        };
+
+        // Handle errors
+        eventSource.onerror = (error) => {
+            console.error('EventSource failed:', error);
+            statusElement.textContent = 'Connection error';
+            statusElement.className = 'error';
+        };
+    </script>
+</body>
+</html>
